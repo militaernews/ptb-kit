@@ -3,11 +3,11 @@
 # ptb-kit
 
 Small pieces shared by the [militaernews](https://github.com/militaernews) Telegram bots, built on
-[python-telegram-bot](https://python-telegram-bot.org). No dependencies of its own; python-telegram-bot is
-only needed for `Strings.apply_commands`.
+[python-telegram-bot](https://python-telegram-bot.org). No dependencies of its own: python-telegram-bot is
+imported lazily, only by the helpers that need it.
 
 ```
-pip install "ptbkit @ https://github.com/militaernews/ptb-kit/archive/refs/tags/v0.2.0.tar.gz"
+pip install "ptbkit @ https://github.com/militaernews/ptb-kit/archive/refs/tags/v0.3.0.tar.gz"
 ```
 
 ## Translations: `Strings`
@@ -90,6 +90,90 @@ from ptbkit import admin_ids
 
 ADMINS = admin_ids(os.getenv("ADMIN_IDS"))  # "1, 2" → frozenset({1, 2})
 ```
+
+## Settings and startup: `BotSettings`, `setup_bot`
+
+Stop repeating the same environment parsing in every bot:
+
+```python
+from ptbkit import BotSettings, setup_bot, is_admin
+
+settings = BotSettings.from_env()   # TELEGRAM, ADMINS, LOG_GROUP_ID, THREAD_ID, RES_PATH, CONTAINER
+app = setup_bot(settings, name="my-bot", log_file="logs/bot.log")
+# admins and the ErrorReporter are in app.bot_data; is_admin(app, user.id) reads the admins
+```
+
+`ADMINS` accepts `1,2`, `1;2`, `[1, 2]` or `["1", "2"]`. Lower-level helpers are exported too:
+`env_bool`, `env_int`, `env_list`, `env_str`, `required_env`, `admin_ids`, `chat_id`.
+
+## Telegram Stars: `Stars`
+
+Stars use currency `XTR` and an empty provider token. `Stars` builds payloads and checks them on
+pre-checkout, so the three common mistakes (foreign payload, wrong amount, wrong buyer) are caught
+in one place:
+
+```python
+from ptbkit import Stars, payment
+
+stars = Stars("donation", secret=os.getenv("PAYMENT_SECRET"), ttl=3600)
+await stars.send_invoice(bot, chat.id, title="Support", description="Voluntary gift",
+                         amount=250, kind="tier", user_id=chat.id)
+# in pre_checkout_query:
+reason = stars.check_precheckout(query)   # None, or "bad_payload"/"wrong_currency"/"wrong_amount"/"wrong_user"
+# in successful_payment:
+paid = payment(update)                    # payload, currency, total_amount, charge ids
+data = stars.parse(paid.payload)          # kind, amount, user_id, reference
+```
+
+Without a `secret` the payload is plain `prefix:kind:amount:user_id[:reference]`, matching the
+format existing bots use. With one, it also carries a timestamp and HMAC signature, and `ttl` limits
+how old an invoice may be. `user_id=0` marks a public invoice link that anyone may pay.
+
+## Telemetry: `Telemetry`
+
+One JSON line per event in the container log, with an optional HTTP copy for a collector:
+
+```python
+from ptbkit import Telemetry
+
+telemetry = Telemetry("my-bot", endpoint=os.getenv("TELEMETRY_ENDPOINT"))
+telemetry.emit("premium.granted", account_id=account.id, telegram_id=user.id)
+```
+
+`None` attributes are dropped; delivery failures are logged as warnings and never affect the bot.
+Only identifiers belong in events — never message contents or payment secrets.
+
+## Telegram UI: `ptbkit.ui`
+
+```python
+from ptbkit.ui import batched, callback, chunk, display_name, escape_html, inline_keyboard, mention, parse_callback
+
+await update.message.reply_text(f"Thanks {mention(user)}!")
+for part in chunk(long_text):          # Telegram's 4096-character limit, split on lines
+    await update.message.reply_text(part)
+data = callback("buy", "pro", user.id) # colon-separated, checked against the 64-byte limit
+assert parse_callback(data, "buy") == ("pro", str(user.id))
+markup = inline_keyboard([[("Buy", data)]])   # lazily imports telegram
+```
+
+Also `display_name`, `escape_html` and `batched` for keyboard rows or leaderboards.
+
+## Brand logos: `ptbkit.brand`
+
+Generate radar-style app logos from a small JSON description, in the same family as the ptb-kit
+logo. Built-in glyphs: `kit`, `geo`, `charts`, `viz`, `docs`, `bot`, `game`, `brand`.
+
+```
+python -m ptbkit.brand brand/geo.json brand/apps/geo
+```
+
+```json
+{"name": "GEO", "icon": "geo", "tagline": ["Maps and", "coordinates."], "tags": "MAPS · OSINT"}
+```
+
+Writes `brand.json`, `logo.svg` (512×512) and `social.svg` (1280×640), with no dependencies.
+Python API: `Brand`, `render_icon`, `render_social`, `write_brand`. Ready-made examples are in
+[`brand/apps/`](brand/apps/).
 
 ## Logo
 
