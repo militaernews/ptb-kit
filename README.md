@@ -158,6 +158,23 @@ markup = inline_keyboard([[("Buy", data)]])   # lazily imports telegram
 
 Also `display_name`, `escape_html` and `batched` for keyboard rows or leaderboards.
 
+## Persistence: `ptbkit.persistence`
+
+Keep a bot's state (bot, chat and user data, callback data, conversation states) in Postgres
+instead of a pickle file. `PostgresPersistence` implements PTB's `BasePersistence` on top of
+asyncpg:
+
+```python
+from ptbkit.persistence import PostgresPersistence
+
+application = ApplicationBuilder().token(token).persistence(
+    PostgresPersistence(pool_getter)).build()
+```
+
+`pool_getter` is any async callable returning an `asyncpg.Pool` (e.g. your bot's pool factory);
+the table is created on first use and can be renamed with `table=`. Every update is written
+through immediately: PTB only flushes at shutdown, and containers are often killed on restart.
+
 ## Brand logos: `ptbkit.brand`
 
 Generate radar-style app logos from a small JSON description, in the same family as the ptb-kit

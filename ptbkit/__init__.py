@@ -9,6 +9,7 @@
 - `Telemetry`: structured JSON events with an optional collector
 - `mention`, `chunk`, `callback`, `inline_keyboard`: small Telegram UI helpers
 - `ptbkit.brand`: radar-style SVG logos from a small JSON description
+- `ptbkit.persistence`: PTB `BasePersistence` in Postgres (needs asyncpg)
 - `ptbkit.check`: tests that every translation is complete (`assert_complete`, `python -m ptbkit.check`)
 """
 
