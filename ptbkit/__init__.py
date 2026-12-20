@@ -8,7 +8,9 @@
 - `Stars`: Telegram Stars invoices, signed payloads and pre-checkout checks
 - `Telemetry`: structured JSON events with an optional collector
 - `mention`, `chunk`, `callback`, `inline_keyboard`: small Telegram UI helpers
+- `split_html`, `truncate_html`, `visible_length`: Telegram-limit-aware HTML text handling
 - `ptbkit.brand`: radar-style SVG logos from a small JSON description
+- `ptbkit.flood`: flood-limit-safe Telegram calls (`FloodSafeBot`, needs python-telegram-bot)
 - `ptbkit.persistence`: PTB `BasePersistence` in Postgres (needs asyncpg)
 - `ptbkit.check`: tests that every translation is complete (`assert_complete`, `python -m ptbkit.check`)
 """
@@ -20,7 +22,8 @@ from ptbkit.logs import setup_logging
 from ptbkit.stars import CURRENCY, Stars, StarsData, StarsPayment, payment
 from ptbkit.strings import Strings
 from ptbkit.telemetry import Telemetry
-from ptbkit.ui import batched, callback, chunk, display_name, escape_html, inline_keyboard, mention, parse_callback
+from ptbkit.ui import (batched, callback, chunk, display_name, escape_html, inline_keyboard, mention,
+                       parse_callback, split_html, truncate_html, visible_length)
 
 __all__ = [
     "BotSettings",
@@ -50,5 +53,8 @@ __all__ = [
     "required_env",
     "setup_bot",
     "setup_logging",
+    "split_html",
+    "truncate_html",
+    "visible_length",
 ]
-__version__ = "0.3.0"
+__version__ = "0.4.0"
